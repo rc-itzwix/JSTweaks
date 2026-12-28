@@ -14,6 +14,13 @@
     function ns(str) { try { return r_nsstr(String(str)); } catch (_) { return 0; } }
     function dec(val) { return msg(cls("NSDecimalNumber"), "decimalNumberWithString:", ns(String(val))); }
 
+    var _buf = [];
+    function say(m) {
+        _buf.push(String(m));
+        var pb = msgMain(cls("UIPasteboard"), "generalPasteboard");
+        msgMain(pb, "setString:", ns(_buf.join("\n")));
+    }
+
     var ctrl = msg(cls("SBIconController"), "sharedInstance");
     var mgr = msg(ctrl, "iconManager");
     var rootFC = msg(mgr, "rootFolderController");
@@ -23,6 +30,8 @@
     if (!isPtr(folderView)) folderView = msgMain(rootFC, "folderView");
 
     var listView = msgMain(folderView, "currentIconListView");
+    if (!isPtr(listView)) listView = msgMain(rootFC, "currentIconListView");
+    if (!isPtr(listView)) listView = msg(mgr, "currentIconListView");
     if (!isPtr(listView)) {
         var lists = msgMain(folderView, "iconListViews");
         if (isPtr(lists) && Number(msgMain(lists, "count")) > 0) {
@@ -30,40 +39,26 @@
         }
     }
 
-    if (!isPtr(listView)) return;
+    say("[Grav] ctrl=" + ctrl + " mgr=" + mgr + " rootFC=" + rootFC + " fv=" + folderView + " lv=" + listView);
+    if (!isPtr(listView)) { say("[Grav] ERR: no listView"); return; }
 
     var icons = msgMain(listView, "subviews");
-    if (!isPtr(icons) || Number(msgMain(icons, "count")) === 0) return;
+    var count = isPtr(icons) ? Number(msgMain(icons, "count")) : 0;
+    say("[Grav] subviews count=" + count);
+    if (count === 0) { say("[Grav] ERR: no icons"); return; }
 
     var animator = msgMain(msgMain(cls("UIDynamicAnimator"), "alloc"), "initWithReferenceView:", listView);
+    msgMain(animator, "retain");
+
     var gravity = msgMain(msgMain(cls("UIGravityBehavior"), "alloc"), "initWithItems:", icons);
     var collision = msgMain(msgMain(cls("UICollisionBehavior"), "alloc"), "initWithItems:", icons);
 
     msgMain(collision, "setTranslatesReferenceBoundsIntoBoundary:", 1);
-    msgMain(gravity, "setValue:forKey:", dec("1.2"), ns("magnitude"));
+    msgMain(gravity, "setValue:forKey:", dec("1.5"), ns("magnitude"));
     msgMain(gravity, "setValue:forKey:", dec("1.5708"), ns("angle"));
 
     msgMain(animator, "addBehavior:", gravity);
     msgMain(animator, "addBehavior:", collision);
 
-    var device = msgMain(cls("UIDevice"), "currentDevice");
-    msgMain(device, "beginGeneratingDeviceOrientationNotifications");
-
-    var lastOrient = -1;
-    var angles = {
-        1: "1.5708",
-        2: "-1.5708",
-        3: "0.0",
-        4: "3.1416"
-    };
-
-    if (typeof setInterval === "function") {
-        setInterval(function () {
-            var o = Number(msgMain(device, "orientation"));
-            if (o !== lastOrient && angles[o]) {
-                lastOrient = o;
-                msgMain(gravity, "setValue:forKey:", dec(angles[o]), ns("angle"));
-            }
-        }, 250);
-    }
+    say("[Grav] animator=" + animator + " grav=" + gravity + " col=" + collision);
 })();
