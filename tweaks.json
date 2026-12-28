@@ -1,0 +1,15 @@
+{
+  "repoName": "TEST123",
+  "author": "Me",
+  "tweaks": [
+    {
+      "id": "gravity.icons",
+      "name": "Gravity Icons",
+      "description": "Makes home screen and dock icons fall and react to device tilt using CoreMotion.",
+      "version": "1.0.0",
+      "author": "@me",
+      "symbol": "wind",
+      "scriptURL": ""
+    }
+  ]
+}
